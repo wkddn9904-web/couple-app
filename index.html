@@ -28,10 +28,49 @@
       text-align: center;
       box-shadow: 0 6px 18px rgba(255, 126, 138, 0.25);
       margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .header.celebrate {
+      animation: glowPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes glowPulse {
+      0%, 100% { box-shadow: 0 6px 18px rgba(255, 126, 138, 0.28); }
+      50% { box-shadow: 0 8px 28px rgba(255, 107, 138, 0.55); }
     }
     .header .sub { font-size: 13px; opacity: 0.92; margin-bottom: 6px; }
     .header .dday { font-size: 36px; font-weight: 800; letter-spacing: -0.5px; }
     .header .date-info { font-size: 12px; opacity: 0.85; margin-top: 6px; }
+    .anniv-pill {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.28);
+      font-size: 13px;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+    }
+
+    #fxLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 999;
+    }
+    .fx-item {
+      position: absolute;
+      top: -32px;
+      font-size: 20px;
+      animation: fallDown linear forwards;
+    }
+    @keyframes fallDown {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(110vh) rotate(320deg); opacity: 0; }
+    }
+
     .bgm-bar {
       background: #fff;
       border-radius: 14px;
@@ -119,6 +158,20 @@
     }
     .item:last-child { border-bottom: none; }
     .empty { font-size: 13px; color: #999; text-align: center; padding: 10px 0; }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .search-input {
+      flex: 1;
+      border: 1px solid #e3e5e8;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      background: #fafafa;
+      color: #222;
+    }
     .footer {
       display: flex;
       justify-content: space-between;
@@ -136,6 +189,7 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      flex-shrink: 0;
     }
     .upload-btn {
       background: #ff7e8a;
@@ -189,10 +243,13 @@
   </style>
 </head>
 <body>
-  <div class="header">
+  <div id="fxLayer"></div>
+
+  <div class="header" id="headerCard">
     <div class="sub">채연 ❤️ 장우</div>
     <div class="dday" id="dday">D+...</div>
     <div class="date-info">시작일 2026.07.18</div>
+    <div id="annivWrap"></div>
   </div>
 
   <div class="bgm-bar">
@@ -220,6 +277,18 @@
     <div id="tomorrowList"><div class="empty">불러오는 중...</div></div>
   </div>
 
+  <div class="card">
+    <div class="card-title">
+      <span>날짜 검색</span>
+      <span id="searchLabel" style="font-size:13px;color:#777;font-weight:500;"></span>
+    </div>
+    <div class="search-row">
+      <input type="date" id="searchDateInput" class="search-input">
+      <button class="btn-dark" onclick="searchByDate()">조회</button>
+    </div>
+    <div id="searchResult"><div class="empty">원하는 날짜를 선택해서 조회해봐</div></div>
+  </div>
+
   <div class="footer">
     <span id="updatedAt"></span>
     <button class="btn-dark" onclick="loadData()">새로고침</button>
@@ -232,32 +301,82 @@
       <input type="file" id="photoInput" accept="image/*" multiple hidden onchange="handleUpload(event)">
     </div>
     <div class="marquee-wrap" id="galleryWrap">
-      <div class="empty">첫 사진을 올려서 갤러리를 채워봐!</div>
+      <div class="empty">사진을 불러오는 중...</div>
     </div>
   </div>
 
   <script>
-    // ★ 1단계에서 복사한 Apps Script 웹 앱 URL을 아래 따옴표 안에 붙여넣어줘!
+    // ★ 기존 index.html에 쓰던 Apps Script 웹 앱 URL을 아래 따옴표 안에 붙여넣어줘!
     const API_URL = 'https://script.google.com/macros/s/AKfycbytCbBhGn5mz660K7n1_dr6Aucs8-E8cItuPaxkJJlrPaAj2KD9FSpiS8DlRRT9jjYnkQ/exec';
 
     const DB_NAME = 'CoupleGalleryDB';
-    const PHOTO_STORE = 'photos';
     const BGM_STORE = 'bgm';
     let photos = [];
     let currentBgmUrl = null;
     let userPausedBgm = false;
+    let fxPlayed = false;
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
+    // ===== 기념일 이펙트 (100일 단위 / 1주년 단위 / 생일) =====
+    function checkAnniversary(dDay, todayYmd) {
+      const header = document.getElementById('headerCard');
+      const wrap = document.getElementById('annivWrap');
+      wrap.innerHTML = '';
+      header.classList.remove('celebrate');
+
+      if (!todayYmd) return;
+      const parts = todayYmd.split('-').map(Number);
+      const year = parts[0], month = parts[1], day = parts[2];
+      const msgs = [];
+
+      if (dDay >= 100 && dDay % 100 === 0) {
+        msgs.push(`🎉 ${dDay}일 축하해`);
+      }
+      if (month === 7 && day === 18 && year > 2026) {
+        msgs.push(`💖 ${year - 2026}주년 축하해`);
+      }
+      if (month === 1 && day === 18) {
+        msgs.push('채빙이생일🥳❤️');
+      }
+      if (month === 4 && day === 20) {
+        msgs.push('짱우생일🥳🤍');
+      }
+
+      if (!msgs.length) return;
+      header.classList.add('celebrate');
+      wrap.innerHTML = msgs.map(m => `<div class="anniv-pill">${m}</div>`).join(' ');
+      if (!fxPlayed) {
+        fxPlayed = true;
+        runCelebrationFx(month === 4 && day === 20 ? ['🥳','🤍','✨','🎉'] : ['❤️','🥳','🎉','✨']);
+      }
+    }
+
+    function runCelebrationFx(emojis) {
+      const layer = document.getElementById('fxLayer');
+      for (let i = 0; i < 24; i++) {
+        const el = document.createElement('div');
+        el.className = 'fx-item';
+        el.textContent = emojis[i % emojis.length];
+        el.style.left = (Math.random() * 96) + 'vw';
+        el.style.animationDuration = (3 + Math.random() * 2.5) + 's';
+        el.style.animationDelay = (Math.random() * 1.4) + 's';
+        el.style.fontSize = (16 + Math.random() * 14) + 'px';
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 7500);
+      }
+    }
+
+    // ===== 배경음악 (기존 그대로 유지) =====
     function openDB() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, 2);
         req.onupgradeneeded = e => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains(PHOTO_STORE)) {
-            db.createObjectStore(PHOTO_STORE, { keyPath: 'id', autoIncrement: true });
+          if (!db.objectStoreNames.contains('photos')) {
+            db.createObjectStore('photos', { keyPath: 'id', autoIncrement: true });
           }
           if (!db.objectStoreNames.contains(BGM_STORE)) {
             db.createObjectStore(BGM_STORE, { keyPath: 'key' });
@@ -339,31 +458,7 @@
       if (audio.src && audio.paused && !userPausedBgm) tryPlayBgm();
     }, { once: true });
 
-    async function loadLocalPhotos() {
-      const db = await openDB();
-      const tx = db.transaction(PHOTO_STORE, 'readonly');
-      const req = tx.objectStore(PHOTO_STORE).getAll();
-      req.onsuccess = () => { photos = (req.result || []).reverse(); renderGallery(); };
-    }
-
-    async function saveLocalPhoto(dataUrl) {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(PHOTO_STORE, 'readwrite');
-        const req = tx.objectStore(PHOTO_STORE).add({ url: dataUrl, created: Date.now() });
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function deletePhoto(id, ev) {
-      ev.stopPropagation();
-      const db = await openDB();
-      const tx = db.transaction(PHOTO_STORE, 'readwrite');
-      tx.objectStore(PHOTO_STORE).delete(id);
-      tx.oncomplete = () => loadLocalPhotos();
-    }
-
+    // ===== 공유 사진 갤러리 (Google Drive 연동) =====
     function renderGallery() {
       const wrap = document.getElementById('galleryWrap');
       if (!photos.length) {
@@ -371,7 +466,7 @@
         return;
       }
       const makeItems = () => photos.map(p =>
-        `<div class="photo-card"><img src="${p.url}" alt="couple"><button class="del-btn" onclick="deletePhoto(${p.id}, event)">×</button></div>`
+        `<div class="photo-card"><img src="${p.url}" loading="lazy" alt="couple"><button class="del-btn" onclick="deletePhoto('${p.id}', event)">×</button></div>`
       ).join('');
       const duration = Math.max(18, photos.length * 6);
       wrap.innerHTML = `<div class="marquee-track" style="--duration:${duration}s">${makeItems()}${makeItems()}</div>`;
@@ -400,14 +495,49 @@
 
     async function handleUpload(e) {
       const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const wrap = document.getElementById('galleryWrap');
+      wrap.innerHTML = `<div class="empty">공유 갤러리에 업로드 중... (${files.length}장)</div>`;
+
       for (const file of files) {
-        const dataUrl = await resizeImage(file);
-        await saveLocalPhoto(dataUrl);
+        try {
+          const dataUrl = await resizeImage(file, 900, 0.8);
+          const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'upload',
+              dataUrl: dataUrl,
+              name: file.name.replace(/\.\w+$/, '.jpg'),
+              mimeType: 'image/jpeg'
+            })
+          }).then(r => r.json());
+          if (res.ok && res.photo) photos.unshift(res.photo);
+        } catch (err) {
+          console.error(err);
+        }
       }
       e.target.value = '';
-      loadLocalPhotos();
+      renderGallery();
     }
 
+    async function deletePhoto(id, ev) {
+      ev.stopPropagation();
+      if (!confirm('이 사진을 공유 갤러리에서 삭제할까?')) return;
+      photos = photos.filter(p => p.id !== id);
+      renderGallery();
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', id: id })
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // ===== 일정 표시 + 날짜 검색 =====
     function renderEvents(elId, data) {
       const el = document.getElementById(elId);
       const rows = [];
@@ -421,6 +551,28 @@
       return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
 
+    async function searchByDate() {
+      const dateStr = document.getElementById('searchDateInput').value;
+      const resultEl = document.getElementById('searchResult');
+      const labelEl = document.getElementById('searchLabel');
+      if (!dateStr) {
+        resultEl.innerHTML = '<div class="empty">날짜를 먼저 선택해줘</div>';
+        return;
+      }
+      resultEl.innerHTML = '<div class="empty">불러오는 중...</div>';
+      try {
+        const res = await fetch(`${API_URL}?date=${encodeURIComponent(dateStr)}`).then(r => r.json());
+        if (res.ok) {
+          labelEl.textContent = res.dateLabel;
+          renderEvents('searchResult', res.events || {});
+        } else {
+          resultEl.innerHTML = '<div class="empty">날짜를 확인해줘</div>';
+        }
+      } catch (err) {
+        resultEl.innerHTML = '<div class="empty">조회 중 오류가 생겼어</div>';
+      }
+    }
+
     async function loadData() {
       try {
         const res = await fetch(API_URL).then(r => r.json());
@@ -430,6 +582,9 @@
         document.getElementById('updatedAt').textContent = `업데이트 ${res.updatedAt}`;
         renderEvents('todayList', res.today);
         renderEvents('tomorrowList', res.tomorrow);
+        checkAnniversary(res.dDay, res.todayYmd);
+        photos = res.photos || [];
+        renderGallery();
       } catch (err) {
         document.getElementById('todayList').innerHTML = '<div class="empty">일정을 불러오지 못했어.</div>';
         document.getElementById('tomorrowList').innerHTML = '<div class="empty">API_URL 설정을 확인해줘.</div>';
@@ -437,7 +592,6 @@
     }
 
     loadData();
-    loadLocalPhotos();
     loadBgm();
   </script>
 </body>
