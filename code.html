@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#ff7e8a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="채연장우">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <title>채연장우 🍀</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      background: #f7f8fa;
+      color: #222;
+      padding: 20px 16px 40px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .header {
+      background: linear-gradient(135deg, #ff7e8a, #ffb199);
+      color: white;
+      border-radius: 20px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(255, 126, 138, 0.25);
+      margin-bottom: 12px;
+    }
+    .header .sub { font-size: 13px; opacity: 0.92; margin-bottom: 6px; }
+    .header .dday { font-size: 36px; font-weight: 800; letter-spacing: -0.5px; }
+    .header .date-info { font-size: 12px; opacity: 0.85; margin-top: 6px; }
+    .bgm-bar {
+      background: #fff;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .bgm-play {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: #ff7e8a;
+      color: #fff;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .bgm-title {
+      flex: 1;
+      font-size: 12px;
+      color: #555;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bgm-upload {
+      background: #f1f2f4;
+      color: #333;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .bgm-del {
+      background: transparent;
+      color: #aaa;
+      border: none;
+      font-size: 16px;
+      padding: 0 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+    .badge.joint { background: #ffe8ea; color: #d62839; }
+    .badge.mine { background: #e8f1ff; color: #1d5fd6; }
+    .badge.gf { background: #efefef; color: #333; }
+    .item {
+      font-size: 14px;
+      line-height: 1.5;
+      padding: 7px 0;
+      border-bottom: 1px solid #f2f2f2;
+      display: flex;
+      align-items: center;
+    }
+    .item:last-child { border-bottom: none; }
+    .empty { font-size: 13px; color: #999; text-align: center; padding: 10px 0; }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 4px 0 18px;
+      font-size: 12px;
+      color: #888;
+    }
+    .btn-dark {
+      background: #222;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .upload-btn {
+      background: #ff7e8a;
+      color: #fff;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-block;
+    }
+    .marquee-wrap { overflow: hidden; width: 100%; border-radius: 14px; padding: 4px 0; }
+    .marquee-track {
+      display: flex;
+      gap: 10px;
+      width: max-content;
+      animation: scrollLeft var(--duration, 30s) linear infinite;
+    }
+    .marquee-wrap:hover .marquee-track,
+    .marquee-wrap:active .marquee-track { animation-play-state: paused; }
+    .photo-card {
+      position: relative;
+      width: 148px;
+      height: 185px;
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #eee;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    }
+    .photo-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .del-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      font-size: 12px;
+      line-height: 22px;
+      text-align: center;
+      cursor: pointer;
+    }
+    @keyframes scrollLeft {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="sub">채연 ❤️ 장우</div>
+    <div class="dday" id="dday">D+...</div>
+    <div class="date-info">시작일 2026.07.18</div>
+  </div>
+
+  <div class="bgm-bar">
+    <button class="bgm-play" id="bgmPlayBtn" onclick="toggleBgm()">▶</button>
+    <div class="bgm-title" id="bgmTitle">배경음악 없음 (MP3 추가)</div>
+    <label class="bgm-upload" for="bgmInput">+ MP3</label>
+    <input type="file" id="bgmInput" accept="audio/mpeg,audio/mp3,audio/*" hidden onchange="handleBgmUpload(event)">
+    <button class="bgm-del" id="bgmDelBtn" onclick="deleteBgm()" style="display:none;">×</button>
+  </div>
+  <audio id="bgmAudio" loop preload="auto"></audio>
+
+  <div class="card">
+    <div class="card-title">
+      <span>오늘 일정</span>
+      <span id="todayLabel" style="font-size:13px;color:#777;font-weight:500;"></span>
+    </div>
+    <div id="todayList"><div class="empty">불러오는 중...</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>내일 일정</span>
+      <span id="tomorrowLabel" style="font-size:13px;color:#777;font-weight:500;"></span>
+    </div>
+    <div id="tomorrowList"><div class="empty">불러오는 중...</div></div>
+  </div>
+
+  <div class="footer">
+    <span id="updatedAt"></span>
+    <button class="btn-dark" onclick="loadData()">새로고침</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>우리 사진 📸</span>
+      <label class="upload-btn" for="photoInput">+ 사진 추가</label>
+      <input type="file" id="photoInput" accept="image/*" multiple hidden onchange="handleUpload(event)">
+    </div>
+    <div class="marquee-wrap" id="galleryWrap">
+      <div class="empty">첫 사진을 올려서 갤러리를 채워봐!</div>
+    </div>
+  </div>
+
+  <script>
+    // ★ 1단계에서 복사한 Apps Script 웹 앱 URL을 아래 따옴표 안에 붙여넣어줘!
+    const API_URL = 'https://script.google.com/macros/s/AKfycbytCbBhGn5mz660K7n1_dr6Aucs8-E8cItuPaxkJJlrPaAj2KD9FSpiS8DlRRT9jjYnkQ/exec';
+
+    const DB_NAME = 'CoupleGalleryDB';
+    const PHOTO_STORE = 'photos';
+    const BGM_STORE = 'bgm';
+    let photos = [];
+    let currentBgmUrl = null;
+    let userPausedBgm = false;
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 2);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(PHOTO_STORE)) {
+            db.createObjectStore(PHOTO_STORE, { keyPath: 'id', autoIncrement: true });
+          }
+          if (!db.objectStoreNames.contains(BGM_STORE)) {
+            db.createObjectStore(BGM_STORE, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = e => reject(e.target.error);
+      });
+    }
+
+    async function loadBgm() {
+      const db = await openDB();
+      const tx = db.transaction(BGM_STORE, 'readonly');
+      const req = tx.objectStore(BGM_STORE).get('current');
+      req.onsuccess = () => {
+        const record = req.result;
+        const audio = document.getElementById('bgmAudio');
+        const title = document.getElementById('bgmTitle');
+        const delBtn = document.getElementById('bgmDelBtn');
+        const playBtn = document.getElementById('bgmPlayBtn');
+        if (!record || !record.blob) {
+          title.textContent = '배경음악 없음 (MP3 추가)';
+          delBtn.style.display = 'none';
+          playBtn.textContent = '▶';
+          return;
+        }
+        if (currentBgmUrl) URL.revokeObjectURL(currentBgmUrl);
+        currentBgmUrl = URL.createObjectURL(record.blob);
+        audio.src = currentBgmUrl;
+        title.textContent = '🎵 ' + record.name.replace(/\.mp3$/i, '');
+        delBtn.style.display = 'inline-block';
+        tryPlayBgm();
+      };
+    }
+
+    function tryPlayBgm() {
+      const audio = document.getElementById('bgmAudio');
+      const playBtn = document.getElementById('bgmPlayBtn');
+      if (!audio.src || userPausedBgm) return;
+      audio.play().then(() => { playBtn.textContent = '⏸'; }).catch(() => { playBtn.textContent = '▶'; });
+    }
+
+    function toggleBgm() {
+      const audio = document.getElementById('bgmAudio');
+      const playBtn = document.getElementById('bgmPlayBtn');
+      if (!audio.src) { document.getElementById('bgmInput').click(); return; }
+      if (audio.paused) {
+        userPausedBgm = false;
+        audio.play().then(() => { playBtn.textContent = '⏸'; });
+      } else {
+        userPausedBgm = true;
+        audio.pause();
+        playBtn.textContent = '▶';
+      }
+    }
+
+    async function handleBgmUpload(e) {
+      const file = (e.target.files || [])[0];
+      if (!file) return;
+      const db = await openDB();
+      const tx = db.transaction(BGM_STORE, 'readwrite');
+      tx.objectStore(BGM_STORE).put({ key: 'current', name: file.name, blob: file });
+      tx.oncomplete = () => { userPausedBgm = false; loadBgm(); };
+      e.target.value = '';
+    }
+
+    async function deleteBgm() {
+      const audio = document.getElementById('bgmAudio');
+      audio.pause(); audio.removeAttribute('src'); audio.load();
+      if (currentBgmUrl) { URL.revokeObjectURL(currentBgmUrl); currentBgmUrl = null; }
+      const db = await openDB();
+      const tx = db.transaction(BGM_STORE, 'readwrite');
+      tx.objectStore(BGM_STORE).delete('current');
+      tx.oncomplete = () => loadBgm();
+    }
+
+    document.addEventListener('click', () => {
+      const audio = document.getElementById('bgmAudio');
+      if (audio.src && audio.paused && !userPausedBgm) tryPlayBgm();
+    }, { once: true });
+
+    async function loadLocalPhotos() {
+      const db = await openDB();
+      const tx = db.transaction(PHOTO_STORE, 'readonly');
+      const req = tx.objectStore(PHOTO_STORE).getAll();
+      req.onsuccess = () => { photos = (req.result || []).reverse(); renderGallery(); };
+    }
+
+    async function saveLocalPhoto(dataUrl) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, 'readwrite');
+        const req = tx.objectStore(PHOTO_STORE).add({ url: dataUrl, created: Date.now() });
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deletePhoto(id, ev) {
+      ev.stopPropagation();
+      const db = await openDB();
+      const tx = db.transaction(PHOTO_STORE, 'readwrite');
+      tx.objectStore(PHOTO_STORE).delete(id);
+      tx.oncomplete = () => loadLocalPhotos();
+    }
+
+    function renderGallery() {
+      const wrap = document.getElementById('galleryWrap');
+      if (!photos.length) {
+        wrap.innerHTML = '<div class="empty">첫 사진을 올려서 갤러리를 채워봐!</div>';
+        return;
+      }
+      const makeItems = () => photos.map(p =>
+        `<div class="photo-card"><img src="${p.url}" alt="couple"><button class="del-btn" onclick="deletePhoto(${p.id}, event)">×</button></div>`
+      ).join('');
+      const duration = Math.max(18, photos.length * 6);
+      wrap.innerHTML = `<div class="marquee-track" style="--duration:${duration}s">${makeItems()}${makeItems()}</div>`;
+    }
+
+    function resizeImage(file, maxW = 900, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleUpload(e) {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        const dataUrl = await resizeImage(file);
+        await saveLocalPhoto(dataUrl);
+      }
+      e.target.value = '';
+      loadLocalPhotos();
+    }
+
+    function renderEvents(elId, data) {
+      const el = document.getElementById(elId);
+      const rows = [];
+      (data.joint || []).forEach(t => rows.push(`<div class="item"><span class="badge joint">함께</span><span>${escapeHtml(t)}</span></div>`));
+      (data.mine || []).forEach(t => rows.push(`<div class="item"><span class="badge mine">장우</span><span>${escapeHtml(t)}</span></div>`));
+      (data.gf || []).forEach(t => rows.push(`<div class="item"><span class="badge gf">채연</span><span>${escapeHtml(t)}</span></div>`));
+      el.innerHTML = rows.length ? rows.join('') : '<div class="empty">등록된 일정이 없어</div>';
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function loadData() {
+      try {
+        const res = await fetch(API_URL).then(r => r.json());
+        document.getElementById('dday').textContent = `D+${res.dDay}`;
+        document.getElementById('todayLabel').textContent = res.todayLabel;
+        document.getElementById('tomorrowLabel').textContent = res.tomorrowLabel;
+        document.getElementById('updatedAt').textContent = `업데이트 ${res.updatedAt}`;
+        renderEvents('todayList', res.today);
+        renderEvents('tomorrowList', res.tomorrow);
+      } catch (err) {
+        document.getElementById('todayList').innerHTML = '<div class="empty">일정을 불러오지 못했어.</div>';
+        document.getElementById('tomorrowList').innerHTML = '<div class="empty">API_URL 설정을 확인해줘.</div>';
+      }
+    }
+
+    loadData();
+    loadLocalPhotos();
+    loadBgm();
+  </script>
+</body>
+</html>
